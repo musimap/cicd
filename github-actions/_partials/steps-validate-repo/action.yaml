@@ -13,12 +13,31 @@ runs:
 
     - name: Validate commit message
       shell: bash
+      env:
+        # Passed through the environment, never interpolated into the script
+        # (a commit message must not be able to run shell code).
+        COMMIT_MSG: ${{ github.event.head_commit.message }}
+        EVENT_NAME: ${{ github.event_name }}
       run: |
-        COMMIT_MSG="${{ github.event.head_commit.message }}"
-        if [[ ! "$COMMIT_MSG" =~ (\[major\]|\[minor\]|\[patch\]|\[init\]|\[skip ci\]) ]] && [ ${#COMMIT_MSG} -lt 10 ]; then
-          echo "::error::Commit message too short or missing version tag."
-          exit 1
+        # Doctrine 07: every pushed commit carries its version tag, which the
+        # version bump reads: [init], [major], [minor] or [patch] (lowercase).
+        if [ "$EVENT_NAME" != "push" ] || [ -z "$COMMIT_MSG" ]; then
+          echo "::notice::No pushed head commit (event: $EVENT_NAME); commit message check skipped."
+          exit 0
         fi
+        SUBJECT="${COMMIT_MSG%%$'\n'*}"
+        if [[ "$SUBJECT" == "Merge "* ]]; then
+          echo "::notice::Git merge commit; no version tag required."
+          exit 0
+        fi
+        case "$COMMIT_MSG" in
+          *"[init]"*|*"[major]"*|*"[minor]"*|*"[patch]"*|*"[skip ci]"*) ;;
+          *)
+            echo "::error title=Missing version tag::The commit message must contain [init], [major], [minor] or [patch] (doctrine 07)."
+            printf 'Commit subject: %s\n' "$SUBJECT"
+            exit 1
+            ;;
+        esac
 
     - name: Check for sensitive files
       shell: bash

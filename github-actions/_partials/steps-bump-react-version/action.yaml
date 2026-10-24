@@ -12,23 +12,25 @@ runs:
     - name: Bump version
       id: bump
       shell: bash
+      env:
+        # Passed through the environment, never interpolated into the script.
+        COMMIT_MSG: ${{ github.event.head_commit.message }}
       run: |
         FILE="${{ inputs.file }}"
-        COMMIT_MSG="${{ github.event.head_commit.message }}"
 
         CURRENT=$(jq -r '.version' "$FILE")
         IFS='.' read -r major minor patch <<< "$CURRENT"
 
         # Determine bump type
-        if echo "$COMMIT_MSG" | grep -qi "\[init\]"; then
+        if printf '%s\n' "$COMMIT_MSG" | grep -qi "\[init\]"; then
           NEW="0.1.0"
-        elif echo "$COMMIT_MSG" | grep -qi "\[major\]"; then
+        elif printf '%s\n' "$COMMIT_MSG" | grep -qi "\[major\]"; then
           major=$((major+1)); minor=0; patch=0
           NEW="$major.$minor.$patch"
-        elif echo "$COMMIT_MSG" | grep -qi "\[minor\]"; then
+        elif printf '%s\n' "$COMMIT_MSG" | grep -qi "\[minor\]"; then
           minor=$((minor+1)); patch=0
           NEW="$major.$minor.$patch"
-        elif echo "$COMMIT_MSG" | grep -qi "\[patch\]"; then
+        elif printf '%s\n' "$COMMIT_MSG" | grep -qi "\[patch\]"; then
           patch=$((patch+1))
           NEW="$major.$minor.$patch"
         else

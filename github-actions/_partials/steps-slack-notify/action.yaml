@@ -35,7 +35,7 @@ runs:
                   { "type": "mrkdwn", "text": "*Duration:* ${{ inputs.duration-cicd }}" },
                   { "type": "mrkdwn", "text": "*Branch:* ${{ github.ref_name }}" },
                   { "type": "mrkdwn", "text": "*Triggered by:* ${{ github.actor }}" },
-                  { "type": "mrkdwn", "text": "*Commit Message:* ${{ github.event.head_commit.message }}" },
+                  { "type": "mrkdwn", "text": ${{ toJSON(format('*Commit Message:* {0}', github.event.head_commit.message)) }} },
                   { "type": "mrkdwn", "text": "*Commit ID:*\n<${{ github.event.head_commit.url }}|${{ github.event.head_commit.id }}>" }
                 ]
               },

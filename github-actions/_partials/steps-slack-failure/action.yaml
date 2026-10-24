@@ -25,8 +25,8 @@ runs:
                 "type": "section",
                 "fields": [
                   { "type": "mrkdwn", "text": "*Repository:*\n${{ github.repository }}" },
-                  { "type": "mrkdwn", "text": "*Branch:*\n${{ github.event.workflow_run.head_branch }}" },
-                  { "type": "mrkdwn", "text": "*Author:*\n${{ github.event.workflow_run.head_commit.author.name }}" },
+                  { "type": "mrkdwn", "text": ${{ toJSON(format('*Branch:* {0}', github.event.workflow_run.head_branch)) }} },
+                  { "type": "mrkdwn", "text": ${{ toJSON(format('*Author:* {0}', github.event.workflow_run.head_commit.author.name)) }} },
                   { "type": "mrkdwn", "text": "*Commit:*\n<${{ github.event.workflow_run.head_commit.url }}|${{ github.event.workflow_run.head_commit.id }}>" }
                 ]
               },
