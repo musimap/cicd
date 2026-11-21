@@ -8,6 +8,14 @@ on:
         required: false
         type: boolean
         default: false
+      # Heavy dependency trees (e.g. TensorFlow in msm-audio-deeplearning) are
+      # installed twice per job: in the test virtualenv and in the Docker image.
+      # When true, remove preinstalled runner toolchains the job never uses
+      # before installing, and drop the test virtualenv once pytest has run.
+      free_disk_space:
+        required: false
+        type: boolean
+        default: false
       python_version:
         required: false
         type: string
@@ -104,6 +112,27 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
+      # Optional disk cleanup (GitHub-hosted runner, before any install)
+      - name: Free runner disk space
+        if: ${{ inputs.free_disk_space }}
+        shell: bash
+        run: |
+          echo "Disk before cleanup:"
+          df -h /
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /usr/local/lib/android \
+            /opt/ghc \
+            /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/boost \
+            /usr/local/share/powershell \
+            /usr/share/swift
+          # Images used by running containers (the postgres service) are kept.
+          docker image prune --all --force > /dev/null || true
+          echo "Disk after cleanup:"
+          df -h /
+
       # Validate repository and project structure
       - name: Validate repository
         uses: musimap/cicd/github-actions/_partials/steps-validate-repo@main
@@ -156,6 +185,17 @@ jobs:
 
       - name: Run pytest
         uses: musimap/cicd/github-actions/_partials/steps-pytest@main
+
+      # The Docker build installs the dependencies again; the test virtualenv
+      # is no longer needed (later steps only run `poetry version`).
+      - name: Remove test virtualenv
+        if: ${{ inputs.free_disk_space }}
+        shell: bash
+        run: |
+          rm -rf .venv "$(poetry config virtualenvs.path)" "$(poetry config cache-dir)/cache" "$(poetry config cache-dir)/artifacts"
+          pip cache purge > /dev/null 2>&1 || true
+          echo "Disk before the Docker build:"
+          df -h /
 
       # Versioning
       - name: Bump Poetry version (develop only)
