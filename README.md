@@ -83,6 +83,30 @@ Reusable workflow for publishing Python packages to AWS CodeArtifact.
 
 ---
 
+### 📣 `slack-push-notification.yaml`
+Reusable "repository updated" Slack notification for push-triggered workflows that have no build pipeline of their own.
+
+**Inputs:** `title` (fallback text), `heading` (first line), optional `details` (extra mrkdwn lines) and `include-branch` (boolean).
+**Secret:** `SLACK_WEBHOOK_URL` (pass it explicitly; `secrets: inherit` is not needed).
+
+```yaml
+permissions:
+  contents: read
+
+jobs:
+  publish-and-notify:
+    uses: musimap/cicd/.github/workflows/slack-push-notification.yaml@main
+    with:
+      title: ":construction_worker: *example* updated!"
+      heading: ":construction_worker: The *example* has been updated!"
+    secrets:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+```
+
+The payload is built by `jq` in `steps-slack-push-notification` from environment variables, so any commit message (multi-line, quotes, backslashes, emoji, mrkdwn, expression-like text) produces a valid payload and is never executed. Offline check: `scripts/test-slack-push-notification.sh`.
+
+---
+
 ## 🔑 Required Secrets (Organization Level)
 
 | Secret | Description |
@@ -246,6 +270,8 @@ Example message:
 *Commit:* fix OAuth validation [patch]
 *Branch:* develop
 ```
+
+Never interpolate `github.event.head_commit.message` (or other event text) directly into a Slack payload or a `run:` script: pass it through `env:` and serialise it (`toJSON`, or `jq` as in `steps-slack-push-notification`).
 
 ---
 

@@ -1,0 +1,60 @@
+name: Slack Push Notification
+
+# Reusable "repository updated" Slack notification for push-triggered
+# workflows. It only posts to Slack: no checkout, no cloud credentials,
+# read-only token. The message layout and payload safety are described in
+# github-actions/_partials/steps-slack-push-notification.
+#
+# Caller example:
+#
+#   permissions:
+#     contents: read
+#   jobs:
+#     publish-and-notify:
+#       uses: musimap/cicd/.github/workflows/slack-push-notification.yaml@main
+#       with:
+#         title: ":construction_worker: *infrastructure* updated!"
+#         heading: ":construction_worker: The *AWS infrastructure* has been updated!"
+#       secrets:
+#         SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+on:
+  workflow_call:
+    inputs:
+      title:
+        type: string
+        required: true
+        description: Fallback text of the message, shown in notifications and previews.
+      heading:
+        type: string
+        required: true
+        description: First line of the message (Slack mrkdwn).
+      details:
+        type: string
+        required: false
+        default: ""
+        description: Optional extra mrkdwn lines inserted before the repository line.
+      include-branch:
+        type: boolean
+        required: false
+        default: false
+        description: Add a Branch line after the repository line.
+    secrets:
+      SLACK_WEBHOOK_URL:
+        required: true
+        description: Slack incoming webhook URL.
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: musimap/cicd/github-actions/_partials/steps-slack-push-notification@main
+        with:
+          webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
+          title: ${{ inputs.title }}
+          heading: ${{ inputs.heading }}
+          details: ${{ inputs.details }}
+          include-branch: ${{ inputs.include-branch }}
