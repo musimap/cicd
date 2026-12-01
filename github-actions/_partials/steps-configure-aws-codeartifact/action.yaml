@@ -34,5 +34,8 @@ runs:
           --domain-owner "${{ inputs.codeartifact-domain-owner }}" \
           --region "${{ inputs.aws-region }}" \
           --query authorizationToken --output text)
+        # Register the token as a secret for the rest of the job before it reaches GITHUB_ENV/GITHUB_OUTPUT,
+        # so later steps that interpolate it (e.g. steps-build-docker build args) log *** instead.
+        echo "::add-mask::$TOKEN"
         echo "CODEARTIFACT_TOKEN=$TOKEN" >> $GITHUB_ENV
         echo "CODEARTIFACT_TOKEN=$TOKEN" >> $GITHUB_OUTPUT

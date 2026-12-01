@@ -22,6 +22,7 @@ runs:
           --region ${{ inputs.aws-region }} \
           --query authorizationToken \
           --output text)
+        echo "::add-mask::$TOKEN"
 
         echo "🧩 Configuring Poetry for CodeArtifact"
         poetry config repositories.aws "https://${{ inputs.domain }}-${{ inputs.domain-owner }}.d.codeartifact.${{ inputs.aws-region }}.amazonaws.com/pypi/${{ github.event.repository.name }}/"
